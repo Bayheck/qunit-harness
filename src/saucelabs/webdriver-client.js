@@ -1,8 +1,11 @@
 import http from 'http';
 import https from 'https';
+import { URL } from 'url';
 
 
-const TRANSPORTS = { http, https };
+const TRANSPORTS         = { 'http:': http, 'https:': https };
+const REDIRECT_CODES     = [301, 302, 303, 307, 308];
+const MAX_REDIRECT_COUNT = 10;
 
 
 // NOTE: A minimal WebDriver client. It implements only the commands that the SauceLabs job uses.
@@ -45,8 +48,23 @@ export default class WebDriverClient {
         return !(value && (value.error || value.stackTrace || value.stacktrace));
     }
 
-    _sendRequest (method, path, data, auth) {
-        const { protocol, hostname, port, basePath, requestTimeout } = this.options;
+    static _parseResponse ({ statusCode, body }, method, url) {
+        if (!body)
+            return null;
+
+        try {
+            return JSON.parse(body);
+        }
+        catch (error) {
+            if (statusCode >= 200 && statusCode <= 299)
+                throw new Error(`Unexpected response to ${method} ${url.pathname}: ${body}`);
+
+            return body;
+        }
+    }
+
+    _sendRequest (method, url, data, auth) {
+        const { requestTimeout } = this.options;
 
         return new Promise((resolve, reject) => {
             const content = data ? JSON.stringify(data) : '';
@@ -55,10 +73,18 @@ export default class WebDriverClient {
                 'Content-Type': 'application/json; charset=utf-8'
             };
 
-            const request = TRANSPORTS[protocol].request({ method, hostname, port, path: basePath + path, headers, auth });
+            const request = TRANSPORTS[url.protocol].request({
+                method,
+                headers,
+                auth,
+
+                hostname: url.hostname,
+                port:     url.port,
+                path:     url.pathname + url.search
+            });
 
             const timeoutId = setTimeout(() => {
-                const error = new Error(`Request timed out after ${requestTimeout}ms: ${method} ${path}`);
+                const error = new Error(`Request timed out after ${requestTimeout}ms: ${method} ${url.pathname}`);
 
                 error.code = 'ETIMEDOUT';
 
@@ -82,21 +108,42 @@ export default class WebDriverClient {
                 response.on('error', fail);
                 response.on('end', () => {
                     clearTimeout(timeoutId);
-
-                    try {
-                        resolve(body ? JSON.parse(body) : null);
-                    }
-                    catch (error) {
-                        if (response.statusCode >= 200 && response.statusCode <= 299)
-                            reject(new Error(`Unexpected response to ${method} ${path}: ${body}`));
-                        else
-                            resolve(body);
-                    }
+                    resolve({ statusCode: response.statusCode, location: response.headers.location, body });
                 });
             });
 
             request.end(content);
         });
+    }
+
+    // NOTE: If a session takes long to start (for example, on an iOS simulator), SauceLabs
+    // responds with a redirect to the address where the result can be obtained.
+    async _request (method, path, data, auth) {
+        const { protocol, hostname, port, basePath } = this.options;
+
+        let url = new URL(`${protocol}://${hostname}:${port}${basePath}${path}`);
+
+        for (let redirectCount = 0; redirectCount <= MAX_REDIRECT_COUNT; redirectCount++) {
+            const response = await this._sendRequest(method, url, data, auth);
+
+            if (!response.location || REDIRECT_CODES.indexOf(response.statusCode) < 0)
+                return WebDriverClient._parseResponse(response, method, url);
+
+            const redirectUrl = new URL(response.location, url);
+
+            if (response.statusCode === 303) {
+                method = 'GET';
+                data   = null;
+            }
+
+            // NOTE: do not send the credentials to another host
+            if (redirectUrl.host !== url.host)
+                auth = null;
+
+            url = redirectUrl;
+        }
+
+        throw new Error(`Too many redirects: ${method} ${path}`);
     }
 
     async _runCommand (method, path, data, auth) {
@@ -106,7 +153,7 @@ export default class WebDriverClient {
             let error = null;
 
             try {
-                const body = await this._sendRequest(method, path, data, auth);
+                const body = await this._request(method, path, data, auth);
 
                 if (WebDriverClient._isSuccessfulResponse(body))
                     return body;
