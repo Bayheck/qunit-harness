@@ -192,7 +192,7 @@ export default class Job {
             else {
                 jobResult = {
                     platform: this.platform,
-                    job_id:   this.browser.sessionId
+                    job_id:   this.browser && this.browser.sessionId
                 };
 
                 if (this.status === Job.STATUSES.IN_PROGRESS)
