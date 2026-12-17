@@ -145,6 +145,7 @@ export default class Job {
 
         try {
             this.browser = await WebDriverClient.newSession({
+                protocol:       'http',
                 hostname:       `ondemand.${SAUCE_API_HOST}`,
                 port:           SAUCE_API_PORT,
                 basePath:       '/wd/hub',

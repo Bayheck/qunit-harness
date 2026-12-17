@@ -1,4 +1,8 @@
 import http from 'http';
+import https from 'https';
+
+
+const TRANSPORTS = { http, https };
 
 
 // NOTE: A minimal WebDriver client. It implements only the commands that the SauceLabs job uses.
@@ -42,7 +46,7 @@ export default class WebDriverClient {
     }
 
     _sendRequest (method, path, data, auth) {
-        const { hostname, port, basePath, requestTimeout } = this.options;
+        const { protocol, hostname, port, basePath, requestTimeout } = this.options;
 
         return new Promise((resolve, reject) => {
             const content = data ? JSON.stringify(data) : '';
@@ -51,7 +55,7 @@ export default class WebDriverClient {
                 'Content-Type': 'application/json; charset=utf-8'
             };
 
-            const request = http.request({ method, hostname, port, path: basePath + path, headers, auth });
+            const request = TRANSPORTS[protocol].request({ method, hostname, port, path: basePath + path, headers, auth });
 
             const timeoutId = setTimeout(() => {
                 const error = new Error(`Request timed out after ${requestTimeout}ms: ${method} ${path}`);
