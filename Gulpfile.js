@@ -2,7 +2,7 @@ var fs           = require('fs');
 var path         = require('path');
 var gulp         = require('gulp');
 var babel        = require('gulp-babel');
-var eslint       = require('gulp-eslint');
+var eslint       = require('gulp-eslint-new');
 var webmake      = require('gulp-webmake');
 var listBrowsers = require('testcafe-browser-tools').getInstallations;
 
@@ -21,7 +21,8 @@ gulp.task('lint', function () {
         .src([
             'src/**/*.js',
             'test/**/*.js',
-            'Gulpfile.js'
+            'Gulpfile.js',
+            'eslint.config.js'
         ])
         .pipe(eslint())
         .pipe(eslint.format())

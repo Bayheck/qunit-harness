@@ -35,10 +35,11 @@
   },
   "devDependencies": {
     "@testcafe/publish-please": "^5.6.0",
-    "babel-eslint": "^4.0.5",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "gulp": "^5.0.1",
     "gulp-babel": "^5.2.0",
-    "gulp-eslint": "^1.0.0",
+    "gulp-eslint-new": "^2.6.2",
     "gulp-webmake": "0.0.4"
   },
   "scripts": {

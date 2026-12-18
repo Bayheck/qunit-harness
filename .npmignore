@@ -1,6 +1,6 @@
 .babelrc
 .editorconfig
-.eslintrc
+eslint.config.js
 .git*
 .idea
 .npmignore
