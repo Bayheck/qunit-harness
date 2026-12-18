@@ -1,5 +1,6 @@
 var fs           = require('fs');
 var path         = require('path');
+var stream       = require('stream');
 var gulp         = require('gulp');
 var babel        = require('gulp-babel');
 var eslint       = require('gulp-eslint-new');
@@ -28,11 +29,14 @@ gulp.task('lint', function () {
         .pipe(eslint.failAfterError());
 });
 
-function buildScripts () {
-    return gulp
-        .src(['src/**/*.js', '!src/**/*.mustache.js'])
-        .pipe(babel())
-        .pipe(gulp.dest('lib'));
+// NOTE: With Gulp 5, an error in a stream in the middle of a .pipe() chain can be lost, so pipeline() is used
+function buildScripts (done) {
+    stream.pipeline(
+        gulp.src(['src/**/*.js', '!src/**/*.mustache.js']),
+        babel(),
+        gulp.dest('lib'),
+        done
+    );
 }
 
 function copyTemplates () {
@@ -158,21 +162,19 @@ gulp.task('cli', gulp.series('build', function runCliTests (done) {
                 return path.join(__dirname, '/test/tests/fixtures', item)
             });
 
-        var afterCallbackCalled = false;
+        var testsError = null;
 
+        // NOTE: In the CLI mode, close() calls the 'after' callback and then exits the process,
+        // so the task is completed in the callback. If the callback is not called, Gulp reports the task as not completed.
         var after = function () {
-            afterCallbackCalled = true;
+            done(testsError);
         };
 
         var server = require('./test/index');
 
         function testsDone (err) {
+            testsError = err;
             server.close();
-
-            if (!err && !afterCallbackCalled)
-                err = 'after callback was not called';
-
-            done(err);
         }
 
         server
