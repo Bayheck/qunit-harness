@@ -1,37 +1,20 @@
+var fs           = require('fs');
 var path         = require('path');
-var del          = require('del');
 var gulp         = require('gulp');
 var babel        = require('gulp-babel');
 var eslint       = require('gulp-eslint');
 var webmake      = require('gulp-webmake');
-var merge        = require('merge-stream');
 var listBrowsers = require('testcafe-browser-tools').getInstallations;
 
-gulp.task('clean', function (cb) {
-    del('lib', cb);
+gulp.task('clean', function () {
+    return fs.promises.rm('lib', { recursive: true, force: true });
 });
 
-gulp.task('copy-vendor', ['clean'], function () {
-    gulp
+gulp.task('copy-vendor', gulp.series('clean', function copyVendor () {
+    return gulp
         .src('vendor/**/*.*')
         .pipe(gulp.dest('lib/vendor'));
-});
-
-gulp.task('build', ['lint', 'copy-vendor'], function () {
-    var js = gulp
-        .src(['src/**/*.js', '!src/**/*.mustache.js'])
-        .pipe(babel());
-
-    var templates = gulp
-        .src('src/**/*.mustache');
-
-    var jsTemplates = gulp
-        .src('src/**/*.mustache.js')
-        .pipe(webmake());
-
-    return merge(js, templates, jsTemplates)
-        .pipe(gulp.dest('lib'));
-});
+}));
 
 gulp.task('lint', function () {
     return gulp
@@ -45,11 +28,38 @@ gulp.task('lint', function () {
         .pipe(eslint.failAfterError());
 });
 
-gulp.task('test', ['build'], function () {
-    require('./test/index');
-});
+function buildScripts () {
+    return gulp
+        .src(['src/**/*.js', '!src/**/*.mustache.js'])
+        .pipe(babel())
+        .pipe(gulp.dest('lib'));
+}
 
-gulp.task('saucelabs', ['lint', 'build'], function (done) {
+function copyTemplates () {
+    return gulp
+        .src('src/**/*.mustache')
+        .pipe(gulp.dest('lib'));
+}
+
+function buildScriptTemplates () {
+    return gulp
+        .src('src/**/*.mustache.js')
+        .pipe(webmake())
+        .pipe(gulp.dest('lib'));
+}
+
+gulp.task('build', gulp.series(
+    gulp.parallel('lint', 'copy-vendor'),
+    gulp.parallel(buildScripts, copyTemplates, buildScriptTemplates)
+));
+
+gulp.task('test', gulp.series('build', function startTestServer (done) {
+    require('./test/index');
+
+    done();
+}));
+
+gulp.task('saucelabs', gulp.series('build', function runSaucelabsTests (done) {
     var BROWSERS = [
         {
             platform:    'Windows 10',
@@ -115,9 +125,9 @@ gulp.task('saucelabs', ['lint', 'build'], function (done) {
         .run()
         .then(testsDone)
         .catch(testsDone);
-});
+}));
 
-gulp.task('cli', ['lint', 'build'], function (done) {
+gulp.task('cli', gulp.series('build', function runCliTests (done) {
     listBrowsers().then(function (browsers) {
         var targetBrowsers = [
             { browserInfo: browsers['chrome'], browserName: 'chrome' },
@@ -156,4 +166,4 @@ gulp.task('cli', ['lint', 'build'], function (done) {
             .then(testsDone)
             .catch(testsDone);
     });
-});
+}));
