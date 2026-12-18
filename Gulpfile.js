@@ -37,13 +37,37 @@ function buildScripts () {
 
 function copyTemplates () {
     return gulp
-        .src(['src/**/*.mustache', 'src/**/*.mustache.js'])
+        .src(['src/**/*.mustache', 'src/**/*.mustache.js', '!src/templates/globals.mustache.js'])
         .pipe(gulp.dest('lib'));
+}
+
+// NOTE: The globals template runs in the browser, so the pinkie module is inlined in place of require('pinkie').
+// Unlike the native Promise, pinkie runs 'then' callbacks in a timer task, and client tests depend on that timing.
+function buildGlobalsTemplate () {
+    var templatePath = 'src/templates/globals.mustache.js';
+    var requireCall  = "require('pinkie')";
+    var template     = fs.readFileSync(templatePath, 'utf8');
+    var pinkie       = fs.readFileSync(require.resolve('pinkie'), 'utf8');
+
+    if (template.split(requireCall).length !== 2)
+        throw new Error(templatePath + ' must contain ' + requireCall + ' exactly once');
+
+    if (/\{\{|\}\}/.test(pinkie))
+        throw new Error('The pinkie module contains Mustache tags and cannot be inlined into the template');
+
+    var pinkieModule = '(function (module) {\n' + pinkie + '\nreturn module.exports;\n})({ exports: {} })';
+
+    return fs.promises.mkdir('lib/templates', { recursive: true })
+        .then(function () {
+            return fs.promises.writeFile('lib/templates/globals.mustache.js', template.replace(requireCall, function () {
+                return pinkieModule;
+            }));
+        });
 }
 
 gulp.task('build', gulp.series(
     gulp.parallel('lint', 'copy-vendor'),
-    gulp.parallel(buildScripts, copyTemplates)
+    gulp.parallel(buildScripts, copyTemplates, buildGlobalsTemplate)
 ));
 
 gulp.task('test', gulp.series('build', function startTestServer (done) {
