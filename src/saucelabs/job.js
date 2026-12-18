@@ -1,7 +1,6 @@
-import WebDriver from 'webdriver';
-import { WebDriverProtocol } from '@wdio/protocols'
 import { assign } from 'lodash';
 import SaucelabsRequestAdapter from './request';
+import WebDriverClient from './webdriver-client';
 import wait from '../utils/wait';
 import isSafari15 from '../utils/is-safari-15';
 
@@ -144,23 +143,17 @@ export default class Job {
 
         this.status = Job.STATUSES.INIT_BROWSER;
 
-        var executeCommand = WebDriverProtocol['/session/:sessionId/execute/sync'];
-        
-        WebDriverProtocol[`/session/:sessionId/execute`] = executeCommand;
-
         try {
-            this.browser = await WebDriver.newSession({
-                protocol:               'http',
-                hostname:               `ondemand.${SAUCE_API_HOST}`,
-                port:                   SAUCE_API_PORT,
-                user:                   this.options.username,
-                key:                    this.options.accessKey,
-                capabilities:           initBrowserParams,
-                logLevel:               'error',
-                connectionRetryTimeout: BROWSER_INIT_TIMEOUT,
-                connectionRetryCount:   BROWSER_INIT_RETRIES,
-                path:                   '/wd/hub',
-                automationProtocol:     'webdriver'
+            this.browser = await WebDriverClient.newSession({
+                protocol:       'http',
+                hostname:       `ondemand.${SAUCE_API_HOST}`,
+                port:           SAUCE_API_PORT,
+                basePath:       '/wd/hub',
+                username:       this.options.username,
+                accessKey:      this.options.accessKey,
+                capabilities:   initBrowserParams,
+                requestTimeout: BROWSER_INIT_TIMEOUT,
+                retryCount:     BROWSER_INIT_RETRIES
             });
 
             if (isSafari15(initBrowserParams))
@@ -200,7 +193,7 @@ export default class Job {
             else {
                 jobResult = {
                     platform: this.platform,
-                    job_id:   this.browser.sessionId
+                    job_id:   this.browser && this.browser.sessionId
                 };
 
                 if (this.status === Job.STATUSES.IN_PROGRESS)
