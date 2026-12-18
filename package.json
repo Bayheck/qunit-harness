@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@devexpress/sauce-tunnel": "^3.1.0",
-    "babel-runtime": "^5.8.20",
     "body-parser": "^1.20.9",
     "chalk": "^1.1.0",
     "express": "^4.22.3",
@@ -34,11 +33,14 @@
     "testcafe-browser-tools": "^2.0.27"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.20",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
     "@testcafe/publish-please": "^5.6.0",
+    "babel-plugin-add-module-exports": "^1.0.4",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "gulp": "^5.0.1",
-    "gulp-babel": "^5.2.0",
+    "gulp-babel": "^8.1.0",
     "gulp-eslint-new": "^2.6.2"
   },
   "scripts": {
