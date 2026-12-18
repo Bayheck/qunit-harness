@@ -35,7 +35,6 @@
   "devDependencies": {
     "@babel/core": "^7.29.20",
     "@babel/plugin-transform-modules-commonjs": "^7.29.17",
-    "@testcafe/publish-please": "^5.6.0",
     "babel-plugin-add-module-exports": "^1.0.4",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
@@ -45,9 +44,7 @@
   },
   "scripts": {
     "test": "gulp saucelabs && gulp cli",
-    "test-publish": "gulp saucelabs",
-    "publish-please": "publish-please",
-    "prepublish": "publish-please guard"
+    "test-publish": "gulp saucelabs"
   },
   "main": "./lib/index",
   "overrides": {

@@ -13,18 +13,18 @@ jobs:
     if: ${{ !github.event.release.draft }}
     runs-on: ubuntu-latest
     environment: npmjs
+    # NOTE: The pre-publish script runs the SauceLabs tests inside the composite publish action.
+    env:
+      SAUCELABS_USERNAME: ${{ secrets.SAUCE_USERNAME }}
+      SAUCELABS_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.release.target_commitish }}
-      - run: git fetch --force --tags
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          registry-url: 'https://registry.npmjs.org'
 
-      - run: npm ci
-      - run: npm run publish-please
-        env:
-          SAUCELABS_USERNAME: ${{ secrets.SAUCE_USERNAME }}
-          SAUCELABS_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
+      - uses: DevExpress/testcafe-build-system/actions/publish@main
+        with:
+          pre-publish-script: npm run test-publish
+          audit-level: critical
+          omit-dev-dependencies: true
+          version: ${{ github.event.release.tag_name }}
