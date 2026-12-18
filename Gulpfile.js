@@ -3,7 +3,6 @@ var path         = require('path');
 var gulp         = require('gulp');
 var babel        = require('gulp-babel');
 var eslint       = require('gulp-eslint-new');
-var webmake      = require('gulp-webmake');
 var listBrowsers = require('testcafe-browser-tools').getInstallations;
 
 gulp.task('clean', function () {
@@ -38,20 +37,13 @@ function buildScripts () {
 
 function copyTemplates () {
     return gulp
-        .src('src/**/*.mustache')
-        .pipe(gulp.dest('lib'));
-}
-
-function buildScriptTemplates () {
-    return gulp
-        .src('src/**/*.mustache.js')
-        .pipe(webmake())
+        .src(['src/**/*.mustache', 'src/**/*.mustache.js'])
         .pipe(gulp.dest('lib'));
 }
 
 gulp.task('build', gulp.series(
     gulp.parallel('lint', 'copy-vendor'),
-    gulp.parallel(buildScripts, copyTemplates, buildScriptTemplates)
+    gulp.parallel(buildScripts, copyTemplates)
 ));
 
 gulp.task('test', gulp.series('build', function startTestServer (done) {

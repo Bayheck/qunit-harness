@@ -39,8 +39,7 @@
     "globals": "^17.15.0",
     "gulp": "^5.0.1",
     "gulp-babel": "^5.2.0",
-    "gulp-eslint-new": "^2.6.2",
-    "gulp-webmake": "0.0.4"
+    "gulp-eslint-new": "^2.6.2"
   },
   "scripts": {
     "test": "gulp saucelabs && gulp cli",
