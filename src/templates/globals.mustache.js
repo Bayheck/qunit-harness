@@ -1,7 +1,6 @@
 (function () {
     'use strict';
 
-    // NOTE: The build inlines the pinkie module here (see Gulpfile.js)
     var Promise = require('pinkie');
 
     var WAIT_TIMEOUT             = 3000;

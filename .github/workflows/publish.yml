@@ -13,7 +13,6 @@ jobs:
     if: ${{ !github.event.release.draft }}
     runs-on: ubuntu-latest
     environment: npmjs
-    # NOTE: The pre-publish script runs the SauceLabs tests inside the composite publish action.
     env:
       SAUCELABS_USERNAME: ${{ secrets.SAUCE_USERNAME }}
       SAUCELABS_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}

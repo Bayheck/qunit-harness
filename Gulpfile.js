@@ -29,7 +29,6 @@ gulp.task('lint', function () {
         .pipe(eslint.failAfterError());
 });
 
-// NOTE: With Gulp 5, an error in a stream in the middle of a .pipe() chain can be lost, so pipeline() is used
 function buildScripts (done) {
     stream.pipeline(
         gulp.src(['src/**/*.js', '!src/**/*.mustache.js']),
@@ -45,8 +44,6 @@ function copyTemplates () {
         .pipe(gulp.dest('lib'));
 }
 
-// NOTE: The globals template runs in the browser, so the pinkie module is inlined in place of require('pinkie').
-// Unlike the native Promise, pinkie runs 'then' callbacks in a timer task, and client tests depend on that timing.
 function buildGlobalsTemplate () {
     var templatePath = 'src/templates/globals.mustache.js';
     var requireCall  = "require('pinkie')";
@@ -164,8 +161,6 @@ gulp.task('cli', gulp.series('build', function runCliTests (done) {
 
         var testsError = null;
 
-        // NOTE: In the CLI mode, close() calls the 'after' callback and then exits the process,
-        // so the task is completed in the callback. If the callback is not called, Gulp reports the task as not completed.
         var after = function () {
             done(testsError);
         };
