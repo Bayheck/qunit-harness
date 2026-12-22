@@ -23,6 +23,12 @@ const QUNIT_SETUP_TEMPLATE_PATH     = path.join(__dirname, 'templates/qunit-setu
 const STORE_GLOBALS_TEMPLATE_PATH   = path.join(__dirname, 'templates/store-globals.mustache');
 const RESTORE_GLOBALS_TEMPLATE_PATH = path.join(__dirname, 'templates/restore-globals.mustache');
 
+const VENDOR_FILES = {
+    '/jquery.js':        require.resolve('jquery/dist/jquery.js'),
+    '/qunit-1.20.0.js':  require.resolve('qunitjs/qunit/qunit.js'),
+    '/qunit-1.20.0.css': require.resolve('qunitjs/qunit/qunit.css')
+};
+
 
 //Globals
 var contentTypes = {
@@ -57,6 +63,11 @@ async function onCssRequest (req, res, filePath) {
 
     res.setHeader('content-type', contentTypes['.css']);
     res.send(content);
+}
+
+function serveVendorFiles (app) {
+    for (const url of Object.keys(VENDOR_FILES))
+        app.get(url, (req, res) => res.sendFile(VENDOR_FILES[url]));
 }
 
 async function getFile (res, filePath) {
@@ -98,8 +109,8 @@ export default class QUnitServer extends EventEmitter {
         this.app.set('views', VIEWS_PATH);
         this.app.set('view engine', 'mustache');
 
-        this.app.use(express.static(path.join(__dirname, '/vendor')));
-        this.crossDomainApp.use(express.static(path.join(__dirname, '/vendor')));
+        serveVendorFiles(this.app);
+        serveVendorFiles(this.crossDomainApp);
         this.app.use(bodyParser.json());
 
         this.globalsTemplate        = fs.readfileSync(GLOBALS_TEMPLATE_PATH, 'utf-8');

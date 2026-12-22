@@ -15,7 +15,7 @@ asyncTest('test with data', function () {
 
     var $iframe = $('<iframe></iframe>')
         .attr('src', iframeUrl)
-        .load(function () {
+        .on('load', function () {
             equal($iframe.contents().find('#iframe-element').length, 1);
             $iframe.remove();
             start();
@@ -83,7 +83,7 @@ asyncTest('test resources', function () {
 
     var $iframe = $('<iframe></iframe>')
         .attr('src', window.QUnitGlobals.hostname + iframeUrl)
-        .load(function () {
+        .on('load', function () {
             var iframeContents = $iframe.contents()[0];
 
             var $el100px       = $('<div></div>').addClass('element-100-px').appendTo('body');

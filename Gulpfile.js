@@ -10,12 +10,6 @@ gulp.task('clean', function () {
     return fs.promises.rm('lib', { recursive: true, force: true });
 });
 
-gulp.task('copy-vendor', gulp.series('clean', function copyVendor () {
-    return gulp
-        .src('vendor/**/*.*')
-        .pipe(gulp.dest('lib/vendor'));
-}));
-
 gulp.task('lint', function () {
     return gulp
         .src([
@@ -67,7 +61,7 @@ function buildGlobalsTemplate () {
 }
 
 gulp.task('build', gulp.series(
-    gulp.parallel('lint', 'copy-vendor'),
+    gulp.parallel('lint', 'clean'),
     gulp.parallel(buildScripts, copyTemplates, buildGlobalsTemplate)
 ));
 

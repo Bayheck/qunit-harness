@@ -7,6 +7,5 @@ eslint.config.js
 .travis.yml
 Gulpfile.js
 src/
-/vendor/
 test/
 .DS_Store
