@@ -1,0 +1,6 @@
+{
+    "ignores": [
+        "vendor/jquery.js",
+        "vendor/qunit-1.20.0.js"
+    ]
+}
