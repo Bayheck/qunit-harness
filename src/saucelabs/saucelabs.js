@@ -11,7 +11,7 @@ const MAX_CREATE_TUNNEL_ATTEMPT_COUNT = 20;
 export async function openTunnel (settings) {
     function open () {
         return new Promise(function (resolve, reject) {
-            var tunnelId = Math.floor((new Date()).getTime() / 1000 - 1230768000).toString();
+            var tunnelId = Math.floor(new Date().getTime() / 1000 - 1230768000).toString();
             var tunnel   = new SauceTunnel(settings.username, settings.accessKey, tunnelId, true);
 
             tunnel.start(function (isCreated) {

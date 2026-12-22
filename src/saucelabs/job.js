@@ -61,7 +61,7 @@ export default class Job {
             if (new Date() - this.startTestsTime > this.options.testsTimeout)
                 throw new Error('Test exceeded maximum duration');
 
-            await(wait(CHECK_TEST_RESULT_DELAY));
+            await wait(CHECK_TEST_RESULT_DELAY);
 
             try {
                 testResult = await this.browser.executeScript('return window.global_test_results', []);

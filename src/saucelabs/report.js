@@ -35,8 +35,8 @@ function checkFailures (results) {
         if (!runningError && platformResults.result.errors) {
             //NOTE: https://support.saucelabs.com/customer/en/portal/private/cases/31354
             var errors = typeof platformResults.result.errors.length !== 'undefined' ?
-                         platformResults.result.errors :
-                         Object.keys(platformResults.result.errors).map(index => platformResults.result.errors[index]);
+                platformResults.result.errors :
+                Object.keys(platformResults.result.errors).map(index => platformResults.result.errors[index]);
 
             errors.forEach(function (error) {
                 error.platform = platform;

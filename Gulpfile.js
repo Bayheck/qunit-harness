@@ -1,55 +1,83 @@
+var fs           = require('fs');
 var path         = require('path');
-var del          = require('del');
+var stream       = require('stream');
 var gulp         = require('gulp');
 var babel        = require('gulp-babel');
-var eslint       = require('gulp-eslint');
-var webmake      = require('gulp-webmake');
-var merge        = require('merge-stream');
+var eslint       = require('gulp-eslint-new');
 var listBrowsers = require('testcafe-browser-tools').getInstallations;
 
-gulp.task('clean', function (cb) {
-    del('lib', cb);
+gulp.task('clean', function () {
+    return fs.promises.rm('lib', { recursive: true, force: true });
 });
 
-gulp.task('copy-vendor', ['clean'], function () {
-    gulp
+gulp.task('copy-vendor', gulp.series('clean', function copyVendor () {
+    return gulp
         .src('vendor/**/*.*')
         .pipe(gulp.dest('lib/vendor'));
-});
-
-gulp.task('build', ['lint', 'copy-vendor'], function () {
-    var js = gulp
-        .src(['src/**/*.js', '!src/**/*.mustache.js'])
-        .pipe(babel());
-
-    var templates = gulp
-        .src('src/**/*.mustache');
-
-    var jsTemplates = gulp
-        .src('src/**/*.mustache.js')
-        .pipe(webmake());
-
-    return merge(js, templates, jsTemplates)
-        .pipe(gulp.dest('lib'));
-});
+}));
 
 gulp.task('lint', function () {
     return gulp
         .src([
             'src/**/*.js',
             'test/**/*.js',
-            'Gulpfile.js'
+            'Gulpfile.js',
+            'eslint.config.js'
         ])
         .pipe(eslint())
         .pipe(eslint.format())
         .pipe(eslint.failAfterError());
 });
 
-gulp.task('test', ['build'], function () {
-    require('./test/index');
-});
+function buildScripts (done) {
+    stream.pipeline(
+        gulp.src(['src/**/*.js', '!src/**/*.mustache.js']),
+        babel(),
+        gulp.dest('lib'),
+        done
+    );
+}
 
-gulp.task('saucelabs', ['lint', 'build'], function (done) {
+function copyTemplates () {
+    return gulp
+        .src(['src/**/*.mustache', 'src/**/*.mustache.js', '!src/templates/globals.mustache.js'])
+        .pipe(gulp.dest('lib'));
+}
+
+function buildGlobalsTemplate () {
+    var templatePath = 'src/templates/globals.mustache.js';
+    var requireCall  = "require('pinkie')";
+    var template     = fs.readFileSync(templatePath, 'utf8');
+    var pinkie       = fs.readFileSync(require.resolve('pinkie'), 'utf8');
+
+    if (template.split(requireCall).length !== 2)
+        throw new Error(templatePath + ' must contain ' + requireCall + ' exactly once');
+
+    if (/\{\{|\}\}/.test(pinkie))
+        throw new Error('The pinkie module contains Mustache tags and cannot be inlined into the template');
+
+    var pinkieModule = '(function (module) {\n' + pinkie + '\nreturn module.exports;\n})({ exports: {} })';
+
+    return fs.promises.mkdir('lib/templates', { recursive: true })
+        .then(function () {
+            return fs.promises.writeFile('lib/templates/globals.mustache.js', template.replace(requireCall, function () {
+                return pinkieModule;
+            }));
+        });
+}
+
+gulp.task('build', gulp.series(
+    gulp.parallel('lint', 'copy-vendor'),
+    gulp.parallel(buildScripts, copyTemplates, buildGlobalsTemplate)
+));
+
+gulp.task('test', gulp.series('build', function startTestServer (done) {
+    require('./test/index');
+
+    done();
+}));
+
+gulp.task('saucelabs', gulp.series('build', function runSaucelabsTests (done) {
     var BROWSERS = [
         {
             platform:    'Windows 10',
@@ -115,9 +143,9 @@ gulp.task('saucelabs', ['lint', 'build'], function (done) {
         .run()
         .then(testsDone)
         .catch(testsDone);
-});
+}));
 
-gulp.task('cli', ['lint', 'build'], function (done) {
+gulp.task('cli', gulp.series('build', function runCliTests (done) {
     listBrowsers().then(function (browsers) {
         var targetBrowsers = [
             { browserInfo: browsers['chrome'], browserName: 'chrome' },
@@ -131,21 +159,17 @@ gulp.task('cli', ['lint', 'build'], function (done) {
                 return path.join(__dirname, '/test/tests/fixtures', item)
             });
 
-        var afterCallbackCalled = false;
+        var testsError = null;
 
         var after = function () {
-            afterCallbackCalled = true;
+            done(testsError);
         };
 
         var server = require('./test/index');
 
         function testsDone (err) {
+            testsError = err;
             server.close();
-
-            if (!err && !afterCallbackCalled)
-                err = 'after callback was not called';
-
-            done(err);
         }
 
         server
@@ -156,4 +180,4 @@ gulp.task('cli', ['lint', 'build'], function (done) {
             .then(testsDone)
             .catch(testsDone);
     });
-});
+}));

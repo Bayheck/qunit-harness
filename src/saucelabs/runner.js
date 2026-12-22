@@ -26,7 +26,7 @@ export default class SauceLabsRunner extends EventEmitter {
             timeout:   options.timeout || '',
 
             tunnelIdentifier: options.tunnelIdentifier ||
-                              Math.floor((new Date()).getTime() / 1000 - 1230768000).toString()
+                              Math.floor(new Date().getTime() / 1000 - 1230768000).toString()
 
         };
 
