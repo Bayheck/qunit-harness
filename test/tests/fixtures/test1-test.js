@@ -60,7 +60,7 @@ asyncTest('test cross-domain iframe', function () {
 
     function onmessage (e) {
         if (e.data.type === 'ready')
-            $iframe[0].contentWindow.postMessage('/ping/' + timeout, '*');
+            $iframe[0].contentWindow.postMessage('/ping/' + timeout, window.QUnitGlobals.crossDomainHostname);
 
         if (e.data.type === 'pingResponse') {
             strictEqual(e.data.response, timeout.toString());
@@ -130,7 +130,7 @@ asyncTest('configure app', function () {
 
     function onmessage (e) {
         if (e.data.type === 'ready')
-            $iframe[0].contentWindow.postMessage(window.QUnitGlobals.crossDomainHostname + customUrl, '*');
+            $iframe[0].contentWindow.postMessage(window.QUnitGlobals.crossDomainHostname + customUrl, window.QUnitGlobals.crossDomainHostname);
 
         if (e.data.type === 'pingResponse') {
             window.removeEventListener('message', onmessage);
