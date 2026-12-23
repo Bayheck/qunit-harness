@@ -1,6 +1,6 @@
 {
   "name": "@devexpress/qunit-harness",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "A library for running qunit tests on a local machine and in the SauceLabs environment.",
   "homepage": "https://github.com/DevExpress/qunit-harness",
   "bugs": "https://github.com/DevExpress/qunit-harness/issues",
@@ -30,7 +30,7 @@
     "pify": "^2.3.0",
     "pinkie": "^2.0.1",
     "promisify-event": "^1.0.0",
-    "testcafe-browser-tools": "^2.0.27"
+    "testcafe-browser-tools": "^2.1.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.20",
